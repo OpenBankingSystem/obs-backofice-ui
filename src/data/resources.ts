@@ -39,6 +39,7 @@ export type Resource = {
 export const statusLabels: Record<string, string> = {
   ACTIVE: "Активний",
   PENDING: "Очікує активації",
+  SUBMITTED: "Чекає рішення",
   SUSPENDED: "Призупинено",
   CLOSED: "Закрито",
   BLOCKED: "Заблоковано",

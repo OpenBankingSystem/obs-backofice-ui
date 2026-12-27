@@ -10,6 +10,7 @@ import {
   type MerchantPage,
   type MerchantState,
 } from "../lib/acquiring";
+import { demoMerchants } from "../data/acquiring";
 import { Badge, dateLabel, Dialog, Empty, Icon } from "./ui";
 
 const states: [MerchantState, string][] = [
@@ -69,7 +70,11 @@ export default function Acquiring({
   const [open, setOpen] = useState<{ item: Merchant; action: Action } | null>(
     null,
   );
+  const [demoRows, setDemoRows] = useState(demoMerchants);
   const token = tokens.at(-1);
+  const shown = demo
+    ? { merchants: demoRows.filter((item) => item.state === state) }
+    : page;
   useEffect(() => {
     if (demo) return;
     const controller = new AbortController();
@@ -112,13 +117,7 @@ export default function Acquiring({
             </select>
           </label>
         </div>
-        {demo ? (
-          <Empty
-            title="Розділ працює лише з банківським сервісом"
-            text="Увійдіть обліковим записом працівника, щоб побачити заявки."
-            icon="CreditCard"
-          />
-        ) : error ? (
+        {error ? (
           <div role="alert">
             <Empty title="Не вдалося завантажити" text={error} icon="CircleAlert">
               <button
@@ -129,11 +128,11 @@ export default function Acquiring({
               </button>
             </Empty>
           </div>
-        ) : !page ? (
+        ) : !shown ? (
           <p role="status" className="empty">
             <Icon name="LoaderCircle" className="spin" /> Завантаження…
           </p>
-        ) : !page.merchants.length ? (
+        ) : !shown.merchants.length ? (
           <Empty
             title="Немає магазинів у цьому стані"
             text="Підписані заявки компаній з’являються тут одразу."
@@ -149,11 +148,10 @@ export default function Acquiring({
                   <th>Комісія</th>
                   <th>Стан</th>
                   <th>Оновлено</th>
-                  {canManage && <th aria-label="Дії" />}
                 </tr>
               </thead>
               <tbody>
-                {page.merchants.map((item) => (
+                {shown.merchants.map((item) => (
                   <tr key={item.id}>
                     <td>
                       <b>{item.name}</b>
@@ -163,6 +161,19 @@ export default function Acquiring({
                       </small>
                       <br />
                       <small>Компанія {item.clientId}</small>
+                      {canManage && actionsOf[item.state] && (
+                        <span className="acquiring-actions">
+                          {actionsOf[item.state]!.map((action) => (
+                            <button
+                              key={action}
+                              className="text-button"
+                              onClick={() => setOpen({ item, action })}
+                            >
+                              {titles[action].split(" ")[0]}
+                            </button>
+                          ))}
+                        </span>
+                      )}
                     </td>
                     <td>{item.settlementIban}</td>
                     <td>{fee(item)}</td>
@@ -176,19 +187,6 @@ export default function Acquiring({
                       )}
                     </td>
                     <td>{dateLabel(item.updatedAt)}</td>
-                    {canManage && (
-                      <td>
-                        {actionsOf[item.state]?.map((action) => (
-                          <button
-                            key={action}
-                            className="text-button"
-                            onClick={() => setOpen({ item, action })}
-                          >
-                            {titles[action].split(" ")[0]}
-                          </button>
-                        ))}
-                      </td>
-                    )}
                   </tr>
                 ))}
               </tbody>
@@ -220,6 +218,14 @@ export default function Acquiring({
         <Decision
           {...open}
           onClose={close}
+          decide={
+            demo
+              ? async (next) =>
+                  setDemoRows((rows) =>
+                    rows.map((row) => (row.id === next.id ? next : row)),
+                  )
+              : undefined
+          }
           onDone={() => {
             close();
             setTurn((value) => value + 1);
@@ -233,11 +239,14 @@ export default function Acquiring({
 function Decision({
   item,
   action,
+  decide,
   onClose,
   onDone,
 }: {
   item: Merchant;
   action: Action;
+  /** Replaces the bank in the demo mode. */
+  decide?: (next: Merchant) => Promise<void>;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -260,7 +269,22 @@ function Decision({
     setBusy(true);
     setError("");
     try {
-      if (action === "approve")
+      if (decide)
+        await decide(
+          action === "approve"
+            ? {
+                ...item,
+                state: "ACTIVE",
+                rateBasisPoints: rateBasisPoints!,
+                fixedFeeMinor: fixedFeeMinor!,
+              }
+            : {
+                ...item,
+                state: action === "reject" ? "REJECTED" : action,
+                reasonCode: reason,
+              },
+        );
+      else if (action === "approve")
         await approve(item, {
           rateBasisPoints: rateBasisPoints!,
           fixedFeeMinor: fixedFeeMinor!,
@@ -277,6 +301,7 @@ function Decision({
   return (
     <Dialog title={titles[action]} subtitle={item.name} onClose={onClose}>
       <form onSubmit={submit} autoComplete="off">
+        <div className="form-body">
         <div className="form-grid">
           {action === "approve" ? (
             <>
@@ -328,7 +353,12 @@ function Decision({
         {action === "CLOSED" && (
           <p>Закритий магазин не можна відновити: компанія подасть нову заявку.</p>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <div className="error-message" role="alert">
+            {error}
+          </div>
+        )}
+        </div>
         <div className="dialog-actions">
           <button type="button" className="button secondary" onClick={onClose}>
             Не зараз

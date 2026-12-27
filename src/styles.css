@@ -2897,3 +2897,9 @@ button:disabled {
     width: 100%;
   }
 }
+
+.acquiring-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+}
