@@ -3,6 +3,7 @@ import Login from "./Login";
 import ResourceView from "./components/ResourceView";
 import Dashboard from "./components/Dashboard";
 import ActivityReport from "./components/ActivityReport";
+import Acquiring from "./components/Acquiring";
 import SalaryProducts from "./components/SalaryProducts";
 import {
   salaryProducts as initialSalaryProducts,
@@ -680,6 +681,13 @@ export default function App() {
                 </section>
               )}
             </div>
+          ) : page === "acquiring" &&
+            canReadResource(page, session.roles, session.grants) ? (
+            <Acquiring
+              key={session.employeeId}
+              demo={session.demo}
+              canManage={canManageResource(page, session.roles, session.grants)}
+            />
           ) : page === "activity-report" &&
             canReadResource(page, session.roles, session.grants) ? (
             <ActivityReport

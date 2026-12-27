@@ -32,6 +32,7 @@ const businessCapabilities = new Map<string, { read: string; manage?: string }>(
     ["cards", { read: "cards.read", manage: "cards.manage" }],
     ["payroll", { read: "payroll.read", manage: "payroll.manage" }],
     ["onboarding", { read: "onboarding.read", manage: "onboarding.manage" }],
+    ["acquiring", { read: "acquiring.read", manage: "acquiring.manage" }],
     ["antifraud", { read: "fraud.read", manage: "fraud.manage" }],
   ],
 );
