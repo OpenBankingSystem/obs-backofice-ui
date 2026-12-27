@@ -2903,3 +2903,218 @@ button:disabled {
   gap: 16px;
   margin-top: 8px;
 }
+.tickets {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 18px;
+  height: clamp(480px, calc(100dvh - 270px), 900px);
+}
+.ticket-list,
+.ticket-thread {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.ticket-filters {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.ticket-filters .table-search,
+.ticket-filters .table-search input {
+  width: 100%;
+}
+.ticket-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.ticket-row {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ticket-row:hover {
+  background: var(--gray);
+}
+.ticket-row.active {
+  background: var(--blue-soft);
+}
+.ticket-row:focus-visible,
+.ticket-log:focus-visible {
+  outline-offset: -3px;
+}
+.ticket-row small,
+.ticket-row time {
+  font-size: 12px;
+}
+.ticket-row-top,
+.ticket-heading-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ticket-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+}
+.ticket-flags > span {
+  color: var(--blue);
+  font-weight: 600;
+}
+.ticket-heading {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ticket-heading p {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ticket-back {
+  display: none;
+}
+.ticket-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 22px;
+}
+.ticket-message {
+  max-width: min(85%, 640px);
+  align-self: flex-start;
+}
+.ticket-message.bank,
+.ticket-message.note {
+  align-self: flex-end;
+}
+.ticket-author {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.ticket-bubble {
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: var(--gray);
+  line-height: 1.6;
+}
+.ticket-message.bank .ticket-bubble {
+  background: var(--blue-soft);
+}
+.ticket-message.note .ticket-bubble {
+  background: #fff;
+  border: 1px dashed #aab0bc;
+}
+.ticket-bubble p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ticket-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin-top: 10px;
+  padding: 0;
+  color: var(--blue);
+  text-align: left;
+}
+.ticket-file span {
+  overflow-wrap: anywhere;
+}
+.ticket-file small {
+  white-space: nowrap;
+}
+.ticket-compose {
+  padding: 16px 22px;
+  border-top: 1px solid var(--line);
+}
+.ticket-compose form {
+  display: grid;
+  gap: 12px;
+}
+.ticket-compose .error-message {
+  margin: 0 0 12px;
+}
+.ticket-compose-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.ticket-compose-actions > :first-child {
+  margin-right: auto;
+}
+.ticket-attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.ticket-attach:focus-within {
+  outline: 3px solid #9fb6fa;
+  outline-offset: 3px;
+}
+.ticket-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ticket-files > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 6px;
+  background: var(--gray);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.ticket-pending {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.ticket-pending p {
+  flex-basis: 100%;
+}
+.ticket-finish-note {
+  margin-top: 14px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+@media (max-width: 1000px) {
+  .tickets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tickets:not(.tickets-open) .ticket-thread,
+  .tickets.tickets-open .ticket-list {
+    display: none;
+  }
+  .ticket-back {
+    display: inline-flex;
+    margin-bottom: 10px;
+  }
+  .ticket-thread > .ticket-back {
+    margin: 18px 22px 0;
+  }
+}

@@ -522,7 +522,7 @@ export interface ApiRequestOptions {
   headers?: HeadersInit;
   idempotencyKey?: string;
   signal?: AbortSignal;
-  responseType?: "csv";
+  responseType?: "csv" | "file";
 }
 
 let csrf: CsrfToken | undefined;
@@ -592,10 +592,17 @@ async function send<T>(
   }, apiConfig.timeoutMs);
   try {
     const headers = new Headers(options.headers);
-    headers.set("Accept", options.responseType === "csv"
-      ? "text/csv, application/json"
+    const fileType =
+      options.responseType === "csv"
+        ? "text/csv"
+        : options.responseType === "file"
+          ? "application/octet-stream"
+          : undefined;
+    const form = options.body instanceof FormData ? options.body : undefined;
+    headers.set("Accept", fileType
+      ? `${fileType}, application/json`
       : "application/json");
-    if (options.body !== undefined)
+    if (options.body !== undefined && !form)
       headers.set("Content-Type", "application/json");
     if (options.idempotencyKey)
       headers.set("Idempotency-Key", options.idempotencyKey);
@@ -606,16 +613,17 @@ async function send<T>(
       method: options.method ?? "GET",
       headers,
       body:
-        options.body === undefined ? undefined : JSON.stringify(options.body),
+        form ??
+        (options.body === undefined ? undefined : JSON.stringify(options.body)),
       credentials: service === "auth" ? "include" : "omit",
       cache: "no-store",
       redirect: "error",
       signal: controller.signal,
     });
-    if (response.ok && options.responseType === "csv") {
+    if (response.ok && fileType) {
       // Preserve the server's UTF-8 BOM and reject HTML fallbacks and JSON errors.
       const mediaType = response.headers.get("Content-Type")?.split(";")[0].trim();
-      if (response.status !== 200 || mediaType?.toLowerCase() !== "text/csv")
+      if (response.status !== 200 || mediaType?.toLowerCase() !== fileType)
         throw new ApiError(response.status, "INVALID_RESPONSE");
       const file = await response.blob();
       if (!file.size) throw new ApiError(response.status, "INVALID_RESPONSE");

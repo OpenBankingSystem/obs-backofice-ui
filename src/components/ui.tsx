@@ -46,6 +46,9 @@ import {
   LoaderCircle,
   UserRound,
   ChevronsLeft,
+  MessageSquare,
+  Paperclip,
+  Send,
   type LucideIcon,
 } from "lucide-react";
 import { statusLabels, type Field } from "../data/resources";
@@ -93,6 +96,9 @@ const icons: Record<string, LucideIcon> = {
   LoaderCircle,
   UserRound,
   ChevronsLeft,
+  MessageSquare,
+  Paperclip,
+  Send,
   ArrowDownLeft,
   ArrowUpRight,
   ArrowRight,

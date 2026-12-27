@@ -4,6 +4,7 @@ import ResourceView from "./components/ResourceView";
 import Dashboard from "./components/Dashboard";
 import ActivityReport from "./components/ActivityReport";
 import Acquiring from "./components/Acquiring";
+import Tickets from "./components/Tickets";
 import SalaryProducts from "./components/SalaryProducts";
 import {
   salaryProducts as initialSalaryProducts,
@@ -651,6 +652,8 @@ export default function App() {
                                   "account.limits.manage",
                                   "payments.read",
                                   "reports.activity.read",
+                                  "tickets.read",
+                                  "tickets.manage",
                                 ]
                               : [],
                         });
@@ -687,6 +690,29 @@ export default function App() {
               key={session.employeeId}
               demo={session.demo}
               canManage={canManageResource(page, session.roles, session.grants)}
+            />
+          ) : page === "tickets" &&
+            canReadResource(page, session.roles, session.grants) ? (
+            <Tickets
+              key={session.employeeId}
+              demo={session.demo}
+              canManage={canManageResource(page, session.roles, session.grants)}
+              administrator={session.roles.some((role) =>
+                ["ADMIN", "SUPER_ADMIN"].includes(role),
+              )}
+              canReadCompanies={canReadResource(
+                "companies",
+                session.roles,
+                session.grants,
+              )}
+              canReadCustomers={canReadResource(
+                "customer-users",
+                session.roles,
+                session.grants,
+              )}
+              employeeId={session.employeeId}
+              employeeName={session.name}
+              companies={records.companies || []}
             />
           ) : page === "activity-report" &&
             canReadResource(page, session.roles, session.grants) ? (

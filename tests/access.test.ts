@@ -153,7 +153,7 @@ describe("Backoffice access visibility", () => {
       "",
       "__proto__",
       "constructor",
-      "tickets",
+      "statements",
     ]) {
       expect(canReadResource(resource, ["SUPER_ADMIN"], ["*"])).toBe(false);
       expect(

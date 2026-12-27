@@ -32,6 +32,7 @@ const businessCapabilities = new Map<string, { read: string; manage?: string }>(
     ["cards", { read: "cards.read", manage: "cards.manage" }],
     ["payroll", { read: "payroll.read", manage: "payroll.manage" }],
     ["onboarding", { read: "onboarding.read", manage: "onboarding.manage" }],
+    ["tickets", { read: "tickets.read", manage: "tickets.manage" }],
     ["acquiring", { read: "acquiring.read", manage: "acquiring.manage" }],
     ["antifraud", { read: "fraud.read", manage: "fraud.manage" }],
   ],
@@ -42,6 +43,7 @@ const administrators = ["ADMIN", "SUPER_ADMIN"];
 const managerWrites = new Set([
   "corporate.clients.manage",
   "account.limits.manage",
+  "tickets.manage",
 ]);
 
 function hasRole(roles: string[], permittedRoles: string[]): boolean {
