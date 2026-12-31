@@ -107,6 +107,31 @@ describe("Backoffice access visibility", () => {
     expect(canManageResource("audit-log", ["SUPER_ADMIN"], [])).toBe(false);
   });
 
+  it("opens the operation report with the permission to read payments", () => {
+    expect(canReadResource("operation-report", ["ADMIN"], [])).toBe(true);
+    expect(canReadResource("operation-report", ["MANAGER"], [])).toBe(false);
+    expect(canReadResource("operation-report", ["MANAGER"], ["payments.read"])).toBe(true);
+    expect(canManageResource("operation-report", ["SUPER_ADMIN"], [])).toBe(false);
+  });
+
+  it("opens change approval to readers and lets only managers of an area decide", () => {
+    for (const role of ["ADMIN", "SECURITY", "REGULATOR"])
+      expect(canReadResource("change-requests", [role], [])).toBe(true);
+    expect(canManageResource("change-requests", ["ADMIN"], [])).toBe(true);
+    expect(canManageResource("change-requests", ["SECURITY"], [])).toBe(false);
+    expect(canReadResource("change-requests", ["MANAGER"], ["payments.read"])).toBe(false);
+    expect(canManageResource("change-requests", ["MANAGER"], ["account.limits.manage"])).toBe(true);
+    expect(canManageResource("change-requests", ["MANAGER"], ["corporate.memberships.manage"])).toBe(false);
+  });
+
+  it("opens the bank work report with any of its sections", () => {
+    expect(canReadResource("review-report", ["ADMIN"], [])).toBe(true);
+    expect(canReadResource("review-report", ["MANAGER"], ["payments.read"])).toBe(false);
+    for (const grant of ["fraud.read", "compliance.read", "tickets.read", "acquiring.read"])
+      expect(canReadResource("review-report", ["MANAGER"], [grant])).toBe(true);
+    expect(canReadResource("review-report", [], ["tickets.read"])).toBe(false);
+  });
+
   it("mirrors activity report access without unlocking the audit log", () => {
     const grant = ["reports.activity.read"];
     const canRead = (roles: string[], grants = grant) =>

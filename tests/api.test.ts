@@ -111,8 +111,16 @@ describe("Auth cookie and CSRF flow", () => {
     );
     expect(challenge.status).toBe("MFA_ENROLLMENT_REQUIRED");
     await api.authApi.setupMfa();
-    await api.authApi.verifyMfa("123456");
+    await api.authApi.verifyMfa("123456", {
+      enrollmentCode: "ABCD-EFGH-IJKL-MNOP",
+      newPassword: "chosen by the employee",
+    });
     await api.backofficeApi.companies();
+    expect(JSON.parse(String(calls[4].options.body))).toEqual({
+      code: "123456",
+      enrollmentCode: "ABCD-EFGH-IJKL-MNOP",
+      newPassword: "chosen by the employee",
+    });
     expect(calls.map((call) => call.path)).toEqual([
       "/api/auth/csrf",
       "/api/auth/login",
@@ -359,6 +367,18 @@ describe("Session expiry subscription", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
+  it("reports a change that waits for a second employee instead of a saved record", async () => {
+    await api.authApi.refresh();
+    businessResponse = () => json({ changeRequestId: "change-1", state: "PENDING" }, 202);
+    await expect(
+      api.apiRequest("/api/backoffice/v1/companies/1/memberships", { method: "POST", body: {} }),
+    ).rejects.toBeInstanceOf(api.ChangeSubmitted);
+    businessResponse = () => json({ commandId: "card-1" }, 202);
+    await expect(
+      api.apiRequest("/api/backoffice/v1/companies/1/cards/issue", { method: "POST", body: {} }),
+    ).resolves.toEqual({ commandId: "card-1" });
+  });
+
   it("does not notify for forbidden business calls or temporary service failures", async () => {
     const listener = vi.fn();
     api.onSessionExpired(listener);
@@ -529,6 +549,55 @@ describe("Activity report business endpoints", () => {
     for (const status of [403, 413]) {
       businessResponse = () => json({code: "REPORT_ERROR"}, status);
       await expect(fetchActivityCsv(scope)).rejects.toMatchObject({status, code: "REPORT_ERROR"});
+    }
+  });
+});
+
+describe("Operation report business endpoints", () => {
+  const scope = { kind: "CURRENCY_EXCHANGE" as const, from: "2024-04-01", to: "2024-04-30" };
+  const report = {
+    ...scope, created: 2, executed: 1, rejected: 0, cancelled: 0, processing: 0, notSubmitted: 1,
+    observedTo: "2024-05-01T00:00:00Z",
+    stages: [{ stage: "EXECUTED", operations: 1, medianMillis: 9800, p95Millis: 9800 }, { stage: "READY", operations: 0 }],
+    failures: [{ action: "PAYMENT_READY", outcome: "FAILED", reasonCode: "PAYMENT_INVALID", events: 1, operations: 1 }],
+  };
+  it("posts the scope and rejects inconsistent or mismatched totals", async () => {
+    const { fetchOperationReport } = await import("../src/lib/operation-report");
+    businessResponse = () => json(report);
+    expect(await fetchOperationReport(scope)).toEqual(report);
+    const last = calls.at(-1)!;
+    expect(last.path).toBe("/api/backoffice/v1/reports/operations");
+    expect(JSON.parse(String(last.options.body))).toEqual(scope);
+    for (const payload of [
+      { ...report, created: 3 }, { ...report, kind: "PAYMENT" }, { ...report, to: "2024-04-29" }, { ...report, clientId: "x" },
+      { ...report, stages: [{ stage: "READY" }] }, { ...report, failures: null }, { ...report, observedTo: null },
+    ]) {
+      businessResponse = () => json(payload);
+      await expect(fetchOperationReport(scope)).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+    }
+  });
+});
+
+describe("Bank work report business endpoints", () => {
+  const scope = { from: "2024-04-01", to: "2024-04-30" };
+  const queue = {
+    queue: "TICKETS", opened: 3, approved: 1, refused: 0, closedWithoutDecision: 1, open: 1,
+    oldestOpenAt: "2024-04-03T00:00:00Z", medianDecisionMillis: 5000, p95DecisionMillis: 9000, taken: 2, medianTakenMillis: 700,
+  };
+  const report = { ...scope, observedTo: "2024-05-01T00:00:00Z", queues: [queue] };
+  it("posts the scope and rejects inconsistent queues", async () => {
+    const { fetchReviewReport } = await import("../src/lib/review-report");
+    businessResponse = () => json(report);
+    expect(await fetchReviewReport(scope)).toEqual(report);
+    const last = calls.at(-1)!;
+    expect(last.path).toBe("/api/backoffice/v1/reports/reviews");
+    expect(JSON.parse(String(last.options.body))).toEqual(scope);
+    for (const payload of [
+      { ...report, to: "2024-04-29" }, { ...report, queues: null }, { ...report, queues: [{ ...queue, open: 2 }] },
+      { ...report, queues: [{ ...queue, oldestOpenAt: "soon" }] }, { ...report, queues: [{ ...queue, medianDecisionMillis: -1 }] },
+    ]) {
+      businessResponse = () => json(payload);
+      await expect(fetchReviewReport(scope)).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
     }
   });
 });

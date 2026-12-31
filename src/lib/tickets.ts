@@ -28,7 +28,13 @@ export type Ticket = {
   customerFeedback?: string;
   version: number;
 };
-export type Attachment = { id: string; fileName: string; sizeBytes: number };
+export type Attachment = {
+  id: string;
+  fileName: string;
+  sizeBytes: number;
+  /** Absent in services from before antivirus checks. */
+  status?: "AVAILABLE" | "CHECKING" | "BLOCKED";
+};
 export type Message = {
   id: string;
   fromCustomer: boolean;

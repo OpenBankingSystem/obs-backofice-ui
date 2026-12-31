@@ -3,6 +3,9 @@ import Login from "./Login";
 import ResourceView from "./components/ResourceView";
 import Dashboard from "./components/Dashboard";
 import ActivityReport from "./components/ActivityReport";
+import OperationReport from "./components/OperationReport";
+import ChangeRequests from "./components/ChangeRequests";
+import ReviewReport from "./components/ReviewReport";
 import Acquiring from "./components/Acquiring";
 import Tickets from "./components/Tickets";
 import SalaryProducts from "./components/SalaryProducts";
@@ -712,6 +715,30 @@ export default function App() {
               )}
               employeeId={session.employeeId}
               employeeName={session.name}
+              companies={records.companies || []}
+            />
+          ) : page === "change-requests" &&
+            canReadResource(page, session.roles, session.grants) ? (
+            <ChangeRequests
+              key={session.employeeId}
+              demo={session.demo}
+              employeeId={session.employeeId}
+              companies={records.companies || []}
+              canDecide={canManageResource(page, session.roles, session.grants)}
+              onNotify={notify}
+            />
+          ) : page === "review-report" &&
+            canReadResource(page, session.roles, session.grants) ? (
+            <ReviewReport
+              key={session.employeeId}
+              demo={session.demo}
+              companies={records.companies || []}
+            />
+          ) : page === "operation-report" &&
+            canReadResource(page, session.roles, session.grants) ? (
+            <OperationReport
+              key={session.employeeId}
+              demo={session.demo}
               companies={records.companies || []}
             />
           ) : page === "activity-report" &&

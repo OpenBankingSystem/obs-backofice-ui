@@ -19,6 +19,9 @@ export default function Login({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
+  const [enrollmentCode, setEnrollmentCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [repeated, setRepeated] = useState("");
   const [method, setMethod] = useState<"LOCAL" | "AD">("LOCAL");
   const [visible, setVisible] = useState(false);
   const [challenge, setChallenge] = useState<PendingChallenge | null>(
@@ -30,8 +33,17 @@ export default function Login({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  function clearEnrollment() {
+    setEnrollmentCode("");
+    setNewPassword("");
+    setRepeated("");
+  }
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (enrollment && challenge?.newPasswordRequired && newPassword !== repeated) {
+      setError("Паролі не збігаються.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -39,9 +51,17 @@ export default function Login({
         setChallenge(await authApi.login(email, password, method));
         setPassword("");
       } else {
-        const user = verifiedUser || (await authApi.verifyMfa(code));
+        const user = verifiedUser || (await authApi.verifyMfa(code, {
+          ...(enrollment && challenge.enrollmentCodeRequired
+            ? { enrollmentCode }
+            : {}),
+          ...(enrollment && challenge.newPasswordRequired
+            ? { newPassword }
+            : {}),
+        }));
         setVerifiedUser(user);
         setCode("");
+        clearEnrollment();
         setEnrollment(null);
         await onLogin(user);
       }
@@ -251,6 +271,54 @@ export default function Login({
                         )}
                       </div>
                     )}
+                  {!verifiedUser &&
+                    enrollment &&
+                    challenge.enrollmentCodeRequired && (
+                      <label className="form-field">
+                        <span>Код реєстрації від адміністратора</span>
+                        <input
+                          name="enrollment-code"
+                          placeholder="XXXX-XXXX-XXXX-XXXX"
+                          value={enrollmentCode}
+                          onChange={(e) => setEnrollmentCode(e.target.value)}
+                          maxLength={64}
+                          required
+                          autoComplete="off"
+                        />
+                      </label>
+                    )}
+                  {!verifiedUser &&
+                    enrollment &&
+                    challenge.newPasswordRequired && (
+                      <>
+                        <label className="form-field">
+                          <span>Новий пароль, від 14 символів</span>
+                          <input
+                            name="new-password"
+                            type="password"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            minLength={14}
+                            maxLength={128}
+                            required
+                            autoComplete="new-password"
+                          />
+                        </label>
+                        <label className="form-field">
+                          <span>Повторіть новий пароль</span>
+                          <input
+                            name="repeat-password"
+                            type="password"
+                            value={repeated}
+                            onChange={(e) => setRepeated(e.target.value)}
+                            minLength={14}
+                            maxLength={128}
+                            required
+                            autoComplete="new-password"
+                          />
+                        </label>
+                      </>
+                    )}
                   {!verifiedUser && (
                     <label className="form-field">
                       <span>Код підтвердження</span>
@@ -329,6 +397,7 @@ export default function Login({
                 onClick={() => {
                   setChallenge(null);
                   setEnrollment(null);
+                  clearEnrollment();
                   setVerifiedUser(null);
                   setError("");
                 }}

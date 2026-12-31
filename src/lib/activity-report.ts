@@ -164,11 +164,15 @@ export function activityErrorMessage(error: unknown, csv = false) {
   return "Не вдалося отримати звіт. Спробуйте ще раз.";
 }
 
-export function saveActivityCsv(file: Blob, scope: ActivityScope) {
+export function saveActivityCsv(
+  file: Blob,
+  scope: ActivityScope,
+  name = "activity",
+) {
   const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `obs-activity-${scope.from}-${scope.to}.csv`;
+  link.download = `obs-${name}-${scope.from}-${scope.to}.csv`;
   try {
     link.click();
   } finally {

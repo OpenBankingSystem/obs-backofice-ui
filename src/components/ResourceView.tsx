@@ -9,6 +9,7 @@ import {
 } from "../data/resources";
 import {
   apiRequest,
+  ChangeSubmitted,
   authApi,
   backofficeApi,
   createIdempotencyKey,
@@ -70,6 +71,11 @@ const onboardingFields: Field[] = [
   },
   { key: "firstName", label: "Ім’я користувача", required: true },
   { key: "lastName", label: "Прізвище", required: true },
+  {
+    key: "phoneNum",
+    label: "Телефон для активації, +380…",
+    required: true,
+  },
   { key: "sourceSystem", label: "Система джерела", required: true },
   { key: "sourceSubjectId", label: "ID у системі джерела", required: true },
   { key: "rulesVersion", label: "Версія правил" },
@@ -422,6 +428,7 @@ export default function ResourceView(props: Props) {
             firstName: values.firstName,
             lastName: values.lastName,
             email: values.loginIdentifier,
+            phoneNum: String(values.phoneNum || "").replace(/[\s()-]/g, ""),
           },
           ...(values.rulesVersion ? { rulesVersion: values.rulesVersion } : {}),
         };
@@ -465,7 +472,11 @@ export default function ResourceView(props: Props) {
             : "Запис створено",
       );
     } catch (err) {
-      setFormError(errorText(err));
+      if (err instanceof ChangeSubmitted) {
+        mutation.current = null;
+        setEditing(false);
+        onNotify(err.message);
+      } else setFormError(errorText(err));
     } finally {
       setSaving(false);
     }
@@ -1139,18 +1150,42 @@ export default function ResourceView(props: Props) {
               />
             )}
             {resource.id === "onboarding" &&
-              Boolean(detail.activationSecret) && (
+              canManage &&
+              detail.state === "COMPLETED" &&
+              detail.processType !== "company-migrations" && (
                 <div className="inline-note">
                   <Icon name="KeyRound" />
                   <div>
                     <b>Ключ активації</b>
-                    <code className="activation-secret">
-                      {String(detail.activationSecret)}
-                    </code>
                     <span>
-                      Дійсний до {dateLabel(detail.activationExpiresAt)}.
-                      Збережіть у дозволеному банком каналі.
+                      Надсилається лише клієнту, на телефон із погодженої
+                      заявки.
                     </span>
+                    <button
+                      className="text-button"
+                      disabled={saving}
+                      onClick={async () => {
+                        setSaving(true);
+                        try {
+                          const sent = demo
+                            ? { maskedPhone: "•••4567" }
+                            : await apiRequest<{ maskedPhone: string }>(
+                                `/api/backoffice/v1/onboarding/${encodeURIComponent(detail.id)}/activation-delivery`,
+                                {
+                                  method: "POST",
+                                  idempotencyKey: createIdempotencyKey(),
+                                },
+                              );
+                          onNotify(`Ключ надіслано на ${sent.maskedPhone}`);
+                        } catch (err) {
+                          onNotify(errorText(err));
+                        } finally {
+                          setSaving(false);
+                        }
+                      }}
+                    >
+                      Надіслати ключ
+                    </button>
                   </div>
                 </div>
               )}

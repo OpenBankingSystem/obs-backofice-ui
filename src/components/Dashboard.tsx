@@ -25,7 +25,7 @@ export default function Dashboard({
     canReadResource(id, session.roles, session.grants);
   const executed = payments.filter((p) => p.state === "EXECUTED");
   const pending = payments.filter((p) =>
-    ["QUEUED", "IN_BANK", "READY"].includes(String(p.state)),
+    ["QUEUED", "IN_BANK", "READY", "OUTCOME_UNKNOWN"].includes(String(p.state)),
   );
   const total = executed
     .filter((p) => p.currency === "UAH")

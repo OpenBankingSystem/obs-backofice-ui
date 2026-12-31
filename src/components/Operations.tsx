@@ -8,6 +8,8 @@ import {
 import {
   apiRequest,
   authApi,
+  ChangeSubmitted,
+  type EnrollmentCode,
   backofficeApi,
   createIdempotencyKey,
   type Permission,
@@ -142,7 +144,12 @@ function useAction(onNotify: Props["onNotify"]) {
         if (success) onNotify(success);
       }
     } catch (error) {
-      if (active.current) setError(messageOf(error));
+      if (active.current) {
+        if (error instanceof ChangeSubmitted) {
+          attempt.current = { payload: "", key: "" };
+          onNotify(error.message);
+        } else setError(messageOf(error));
+      }
     } finally {
       running.current = false;
       if (active.current) setBusy(false);
@@ -529,6 +536,9 @@ function EmployeeOperations({
   const action = useAction(onNotify);
   const [code, setCode] = useState("");
   const [confirm, setConfirm] = useState<"disable" | "mfa" | null>(null);
+  const [enrollmentCode, setEnrollmentCode] = useState<EnrollmentCode | null>(
+    null,
+  );
   const [confirmed, setConfirmed] = useState(false);
   const canManageAuth =
     canManage && roles.some((role) => ["ADMIN", "SUPER_ADMIN"].includes(role));
@@ -560,6 +570,17 @@ function EmployeeOperations({
       grant ? "Персональний дозвіл надано" : "Персональний дозвіл відкликано",
     );
   }
+  async function issueEnrollmentCode() {
+    await action.run(async () => {
+      const issued = demo
+        ? {
+            code: "DEMO-DEMO-DEMO-DEMO",
+            expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+          }
+        : await authApi.issueEnrollmentCode(id);
+      if (action.active.current) setEnrollmentCode(issued);
+    }, "Код реєстрації видано");
+  }
   async function confirmAction() {
     if (!confirm || !confirmed) return;
     await action.run(
@@ -576,12 +597,13 @@ function EmployeeOperations({
             : await authApi.resetEmployeeMfa(id);
         if (!action.active.current) return;
         onChanged({ ...row, ...result, id: row.id });
+        setEnrollmentCode(null);
         setConfirm(null);
         setConfirmed(false);
       },
       confirm === "disable"
         ? "Доступ працівника вимкнено"
-        : "MFA скинуто. При наступному вході працівник налаштує підтвердження.",
+        : "MFA скинуто. Код для нового налаштування має видати інший адміністратор.",
     );
   }
   const available = catalog.data.filter(
@@ -700,7 +722,26 @@ function EmployeeOperations({
             >
               Скинути MFA
             </button>
+            {row.mfaEnrolled === false && row.active !== false && (
+              <button
+                className="button secondary"
+                disabled={action.busy}
+                onClick={issueEnrollmentCode}
+              >
+                Видати код реєстрації
+              </button>
+            )}
           </div>
+          {enrollmentCode && (
+            <div className="enrollment-box">
+              <span className="field-caption">Код реєстрації MFA</span>
+              <code>{enrollmentCode.code}</code>
+              <p>
+                Діє 24 години й один раз. Передайте його особисто працівнику, а не адміністратору, який створив обліковий
+                запис. Повторно код не показується.
+              </p>
+            </div>
+          )}
           {confirm && (
             <div className="detail-section">
               <h4>

@@ -2883,6 +2883,54 @@ button:disabled {
   display: block;
   font-size: 11px;
 }
+.operation-report .activity-form fieldset {
+  grid-template-columns: minmax(150px, 1fr) minmax(0, 1.6fr) repeat(2, minmax(155px, 1fr));
+}
+.review-report .activity-form fieldset {
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(155px, 1fr));
+}
+.operation-report .metric-card small,
+.operation-note {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.operation-report .activity-events {
+  margin-bottom: 22px;
+}
+.operation-report td {
+  font-variant-numeric: tabular-nums;
+}
+.operation-note {
+  padding: 14px 22px;
+}
+.operation-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.operation-share > i {
+  width: 110px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.operation-share > i > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: currentColor;
+}
+@media (max-width: 1150px) {
+  .operation-report .activity-form fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .operation-report .activity-form fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 1150px) {
   .activity-form fieldset {
     grid-template-columns: repeat(2, minmax(0, 1fr));

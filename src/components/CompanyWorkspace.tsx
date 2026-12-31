@@ -4,7 +4,8 @@ import {
   productsForCompany,
   type SalaryProduct,
 } from "../data/salary-products";
-import { ApiError, apiRequest, createIdempotencyKey } from "../lib/api";
+import { ApiError,
+  ChangeSubmitted, apiRequest, createIdempotencyKey } from "../lib/api";
 import { canManageResource, canReadResource } from "../lib/access";
 import { loadResource, readResource, saveResource } from "../lib/data-api";
 import {
@@ -17,6 +18,7 @@ import {
   salaryLabel,
   type SalaryArrangement,
 } from "../lib/company-access";
+import SignatureMatrixCard from "./SignatureMatrixCard";
 import {
   Avatar,
   Badge,
@@ -749,7 +751,17 @@ export default function CompanyWorkspace(props: Props) {
           : "Працівника додано. Зарплатні реквізити збережено.",
       );
     } catch (failure) {
-      if (active.current)
+      if (failure instanceof ChangeSubmitted) {
+        if (!active.current) return;
+        setAdding(false);
+        setSavedMembership(null);
+        setCreatedUser(null);
+        onNotify(
+          submittedSalary.mode === "NONE"
+            ? failure.message
+            : `${failure.message} Зарплатні реквізити додайте після погодження.`,
+        );
+      } else if (active.current)
         setFormError(
           membership && submittedSalary.mode !== "NONE"
             ? pendingPayroll.current
@@ -1528,6 +1540,13 @@ export default function CompanyWorkspace(props: Props) {
             )}
           </div>
         )
+      )}
+      {!demo && (
+        <SignatureMatrixCard
+          clientId={clientId}
+          manageable={manageable}
+          onNotify={onNotify}
+        />
       )}
     </section>
   );

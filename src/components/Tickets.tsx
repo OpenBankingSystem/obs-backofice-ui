@@ -531,11 +531,18 @@ export default function Tickets({
                         <button
                           key={file.id}
                           className="ticket-file"
+                          disabled={(file.status ?? "AVAILABLE") !== "AVAILABLE"}
                           onClick={() => void download(file.id, file.fileName)}
                         >
                           <Icon name="Download" size={15} />
                           <span>{file.fileName}</span>
-                          <small>{fileSize(file.sizeBytes)}</small>
+                          <small>
+                            {file.status === "CHECKING"
+                              ? "Перевіряється на віруси"
+                              : file.status === "BLOCKED"
+                                ? "Заблоковано: знайдено вірус"
+                                : fileSize(file.sizeBytes)}
+                          </small>
                         </button>
                       ))}
                     </div>

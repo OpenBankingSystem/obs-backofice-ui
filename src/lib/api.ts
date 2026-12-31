@@ -26,10 +26,17 @@ export interface CurrentEmployee {
 export interface PendingChallenge {
   status: "MFA_REQUIRED" | "MFA_ENROLLMENT_REQUIRED";
   expiresAt: Instant;
+  enrollmentCodeRequired?: boolean;
+  newPasswordRequired?: boolean;
 }
 export interface MfaEnrollment {
   secret: string;
   otpauthUri: string;
+}
+/** One-time code a second administrator hands to an employee who is setting up MFA. */
+export interface EnrollmentCode {
+  code: string;
+  expiresAt: Instant;
 }
 export interface CsrfToken {
   headerName: string;
@@ -276,7 +283,9 @@ export type PaymentState =
   | "EXECUTED"
   | "REJECTED"
   | "FAILED"
-  | "CANCELLED";
+  | "CANCELLED"
+  | "UNDER_REVIEW"
+  | "OUTCOME_UNKNOWN";
 export type PaymentType =
   | "DOMESTIC"
   | "INSTANT"
@@ -480,8 +489,16 @@ const errorMessages: Record<string, string> = {
   AUTHENTICATION_FAILED:
     "Не вдалося увійти. Перевірте облікові дані або код підтвердження.",
   AUTHENTICATION_REQUIRED: "Увійдіть до бекофісу та підтвердьте код MFA.",
+  RATE_LIMITED: "Забагато запитів. Зачекайте хвилину й повторіть.",
   SESSION_EXPIRED: "Сесія завершилася. Увійдіть повторно.",
   ACCESS_DENIED: "У вас немає дозволу на цю дію.",
+  SECOND_ADMINISTRATOR_REQUIRED:
+    "Код має видати інший адміністратор: ви створили цей обліковий запис або скинули його MFA.",
+  SECOND_EMPLOYEE_REQUIRED: "Рішення має прийняти інший працівник.",
+  CHANGE_ALREADY_DECIDED: "Рішення щодо цієї зміни вже прийнято.",
+  CHANGE_EXPIRED: "Строк погодження минув. Подайте зміну ще раз.",
+  CHANGE_IN_PROGRESS: "Зміна ще виконується. Спробуйте за пів хвилини.",
+  PHONE_REQUIRED: "Вкажіть телефон користувача у форматі +380XXXXXXXXX.",
   IP_NOT_ALLOWED: "Вхід із цієї мережі не дозволено.",
   INVALID_REQUEST: "Перевірте введені дані.",
   VALIDATION_FAILED: "Перевірте введені дані.",
@@ -511,6 +528,14 @@ export class ApiError extends Error {
     this.status = status;
     this.code = code;
     this.errors = errors;
+  }
+}
+
+/** The server accepted the change, but it takes effect only after a second employee approves it. */
+export class ChangeSubmitted extends Error {
+  constructor(readonly changeRequestId: string) {
+    super("Зміну передано на погодження іншому працівнику.");
+    this.name = "ChangeSubmitted";
   }
 }
 
@@ -655,9 +680,14 @@ async function send<T>(
       }
       throw new ApiError(response.status, code, errors);
     }
+    if (response.status === 202 && data && typeof data === "object") {
+      const id = (data as Record<string, unknown>).changeRequestId;
+      if (typeof id === "string") throw new ChangeSubmitted(id);
+    }
     return data as T;
   } catch (error) {
-    if (error instanceof ApiError) throw error;
+    if (error instanceof ApiError || error instanceof ChangeSubmitted)
+      throw error;
     if (controller.signal.aborted)
       throw new ApiError(0, timedOut ? "REQUEST_TIMEOUT" : "REQUEST_ABORTED");
     throw new ApiError(0, "NETWORK_ERROR");
@@ -835,10 +865,13 @@ export const authApi = {
   pending: () => authRequest<PendingChallenge>("/api/auth/pending"),
   setupMfa: () =>
     authRequest<MfaEnrollment>("/api/auth/mfa/setup", { method: "POST" }),
-  async verifyMfa(code: string): Promise<CurrentEmployee> {
+  async verifyMfa(
+    code: string,
+    enrollment: { enrollmentCode?: string; newPassword?: string } = {},
+  ): Promise<CurrentEmployee> {
     const result = await authRequest<CurrentEmployee>("/api/auth/mfa/verify", {
       method: "POST",
-      body: { code },
+      body: { code, ...enrollment },
     });
     clearSessionMemory();
     await csrfToken(true);
@@ -869,6 +902,11 @@ export const authApi = {
   resetEmployeeMfa: (id: string) =>
     authRequest<AuthEmployee>(
       `/api/admin/employees/${encodeURIComponent(id)}/reset-mfa`,
+      { method: "POST" },
+    ),
+  issueEnrollmentCode: (id: string) =>
+    authRequest<EnrollmentCode>(
+      `/api/admin/employees/${encodeURIComponent(id)}/enrollment-code`,
       { method: "POST" },
     ),
   updateEmployeeRoles: (id: string, roles: Role[]) =>

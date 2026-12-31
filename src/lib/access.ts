@@ -29,6 +29,7 @@ const businessCapabilities = new Map<string, { read: string; manage?: string }>(
       { read: "account.limits.read", manage: "account.limits.manage" },
     ],
     ["payments", { read: "payments.read" }],
+    ["operation-report", { read: "payments.read" }],
     ["cards", { read: "cards.read", manage: "cards.manage" }],
     ["payroll", { read: "payroll.read", manage: "payroll.manage" }],
     ["onboarding", { read: "onboarding.read", manage: "onboarding.manage" }],
@@ -60,6 +61,19 @@ export function canReadResource(
     return true;
   if (resourceId === "audit-log")
     return hasRole(roles, ["SUPER_ADMIN", "SECURITY", "REGULATOR"]);
+  if (resourceId === "change-requests")
+    return ["memberships", "company-roles", "accounts", "onboarding"].some(
+      (area) =>
+        canReadResource(area, roles, grants) ||
+        canManageResource(area, roles, grants),
+    );
+  // The server leaves out the queues of sections without a grant.
+  if (resourceId === "review-report")
+    return ["fraud.read", "compliance.read", "tickets.read", "acquiring.read"].some(
+      (grant) =>
+        hasRole(roles, privilegedReaders) ||
+        (roles.includes("MANAGER") && grants.includes(grant)),
+    );
   if (resourceId === "activity-report")
     return (
       hasRole(roles, ["SUPER_ADMIN", "SECURITY", "REGULATOR"]) ||
@@ -93,6 +107,12 @@ export function canManageResource(
   // Auth also protects privileged targets and the last super administrator.
   // Subject-specific employee and grant restrictions remain server decisions.
   if (resourceId === "employees") return hasRole(roles, administrators);
+
+  // The server checks the right for each kind of change.
+  if (resourceId === "change-requests")
+    return ["memberships", "company-roles", "accounts", "onboarding"].some(
+      (area) => canManageResource(area, roles, grants),
+    );
 
   const capability = businessCapabilities.get(resourceId)?.manage;
   if (!capability) return false;
