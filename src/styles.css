@@ -2958,6 +2958,12 @@ button:disabled {
   gap: 16px;
   margin-top: 8px;
 }
+.compliance-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
 .tickets {
   display: grid;
   grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);

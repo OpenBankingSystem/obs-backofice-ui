@@ -36,6 +36,7 @@ const businessCapabilities = new Map<string, { read: string; manage?: string }>(
     ["tickets", { read: "tickets.read", manage: "tickets.manage" }],
     ["acquiring", { read: "acquiring.read", manage: "acquiring.manage" }],
     ["antifraud", { read: "fraud.read", manage: "fraud.manage" }],
+    ["compliance", { read: "compliance.read", manage: "compliance.manage" }],
   ],
 );
 
@@ -92,7 +93,7 @@ export function canReadResource(
   );
 }
 
-/** Fraud decisions are restricted to SECURITY, including when roles overlap. */
+/** Fraud and sanctions decisions are restricted to SECURITY, including when roles overlap. */
 export function canManageFraud(roles: string[]): boolean {
   return roles.includes("SECURITY");
 }
@@ -102,7 +103,8 @@ export function canManageResource(
   roles: string[],
   grants: string[],
 ): boolean {
-  if (resourceId === "antifraud") return canManageFraud(roles);
+  if (resourceId === "antifraud" || resourceId === "compliance")
+    return canManageFraud(roles);
   if (resourceId === "permissions") return roles.includes("SUPER_ADMIN");
   // Auth also protects privileged targets and the last super administrator.
   // Subject-specific employee and grant restrictions remain server decisions.

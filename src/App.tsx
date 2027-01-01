@@ -7,6 +7,7 @@ import OperationReport from "./components/OperationReport";
 import ChangeRequests from "./components/ChangeRequests";
 import ReviewReport from "./components/ReviewReport";
 import Acquiring from "./components/Acquiring";
+import Compliance from "./components/Compliance";
 import Tickets from "./components/Tickets";
 import SalaryProducts from "./components/SalaryProducts";
 import {
@@ -712,6 +713,14 @@ export default function App() {
               key={session.employeeId}
               demo={session.demo}
               canManage={canManageResource(page, session.roles, session.grants)}
+            />
+          ) : page === "compliance" &&
+            canReadResource(page, session.roles, session.grants) ? (
+            <Compliance
+              key={session.employeeId}
+              demo={session.demo}
+              canManage={canManageResource(page, session.roles, session.grants)}
+              companies={records.companies || []}
             />
           ) : page === "tickets" &&
             canReadResource(page, session.roles, session.grants) ? (
