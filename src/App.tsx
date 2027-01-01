@@ -25,6 +25,7 @@ import {
 } from "./lib/api";
 import { canReadResource, canManageResource } from "./lib/access";
 import { loadResource } from "./lib/data-api";
+import { useIdleLimit } from "./lib/idle";
 
 type Session = {
   demo: boolean;
@@ -132,6 +133,7 @@ export default function App() {
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [toast, setToast] = useState("");
+  const [endedIdle, setEndedIdle] = useState(false);
   const [dashboardErrors, setDashboardErrors] = useState<string[]>([]);
   const [dashboardLoading, setDashboardLoading] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -174,6 +176,7 @@ export default function App() {
       grants: me.permissions.map((p) => p.code),
       employeeId: user.employeeId,
     });
+    setEndedIdle(false);
     setRecords({});
     setProducts([]);
     setClientId("");
@@ -283,6 +286,20 @@ export default function App() {
       cancelled = true;
     };
   }, [session]);
+  function closeWorkspace() {
+    sessionStorage.removeItem("obs-demo-session");
+    setSession(null);
+    setRecords({});
+    setProfileOpen(false);
+    setInitialChallenge(null);
+    location.hash = "/dashboard";
+  }
+  // The screen is cleared even when the server does not answer: its own idle limit ends the session there.
+  const secondsLeft = useIdleLimit(!!session && !session.demo, () => {
+    setEndedIdle(true);
+    closeWorkspace();
+    void authApi.logout().catch(() => undefined);
+  });
   async function logout() {
     if (!session?.demo) {
       try {
@@ -296,12 +313,7 @@ export default function App() {
         return;
       }
     }
-    sessionStorage.removeItem("obs-demo-session");
-    setSession(null);
-    setRecords({});
-    setProfileOpen(false);
-    setInitialChallenge(null);
-    location.hash = "/dashboard";
+    closeWorkspace();
   }
   if (restoring)
     return (
@@ -313,11 +325,18 @@ export default function App() {
     );
   if (!session)
     return (
-      <Login
-        onDemo={enterDemo}
-        onLogin={acceptLive}
-        initialChallenge={initialChallenge}
-      />
+      <>
+        {endedIdle && (
+          <p className="idle-ended" role="status">
+            Ви вийшли з бекофісу: 15 хвилин не було жодних дій.
+          </p>
+        )}
+        <Login
+          onDemo={enterDemo}
+          onLogin={acceptLive}
+          initialChallenge={initialChallenge}
+        />
+      </>
     );
   const allowed = resources.filter((r) =>
     canReadResource(r.id, session.roles, session.grants),
@@ -949,6 +968,13 @@ export default function App() {
             </div>
           </div>
         </Dialog>
+      )}
+      {secondsLeft !== null && (
+        <div className="toast" role="alert">
+          <Icon name="LockKeyhole" />
+          <span>Через бездіяльність ви вийдете за {secondsLeft} с.</span>
+          <button className="text-button">Залишитися</button>
+        </div>
       )}
       {toast && (
         <div className="toast" role="status">

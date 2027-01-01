@@ -2126,6 +2126,13 @@ input[type="checkbox"] {
   z-index: 100;
   max-width: calc(100% - 30px);
 }
+.idle-ended {
+  padding: 12px;
+  text-align: center;
+  font-size: 13px;
+  background: #f6f7f9;
+  border-bottom: 1px solid var(--line);
+}
 .toast > svg {
   color: var(--blue);
 }

@@ -159,7 +159,7 @@ docker build -t obs-backoffice-ui:local .
 docker run --rm -p 8080:8080 obs-backoffice-ui:local
 ```
 
-Збірка доступна на [http://127.0.0.1:8080](http://127.0.0.1:8080). Multi-stage образ збирається Node 24 та працює у непривілейованому nginx на `8080`. SPA має fallback на `index.html`; HTML не кешується, `/assets/` кешуються immutable. Статичний контейнер не проксіює API/OAuth: попереду потрібен налаштований HTTPS edge.
+Збірка доступна на [http://127.0.0.1:8080](http://127.0.0.1:8080). Multi-stage образ збирається Node 24 та працює у непривілейованому nginx на `8080`. SPA має fallback на `index.html`; HTML не кешується, `/assets/` кешуються immutable. Файли інтерфейсу віддаються з CSP, `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff` і HSTS ([nginx-security-headers.conf](nginx-security-headers.conf)); адреси API з аргументів збірки додаються до `connect-src`. Після 15 хвилин без дій інтерфейс завершує сесію. Статичний контейнер не проксіює API/OAuth: попереду потрібен налаштований HTTPS edge.
 
 Публічні аргументи для різних origins:
 

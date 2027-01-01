@@ -1,3 +1,4 @@
+import { someoneIsHere } from "../lib/idle";
 import {
   useCallback,
   useEffect,
@@ -145,7 +146,7 @@ export default function Tickets({
   useEffect(() => {
     if (demo) return;
     const refresh = () => {
-      if (document.visibilityState === "visible" && !current.current.busy)
+      if (document.visibilityState === "visible" && someoneIsHere() && !current.current.busy)
         setTurn((value) => value + 1);
     };
     const timer = setInterval(refresh, REFRESH_MS);
